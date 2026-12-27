@@ -121,7 +121,7 @@ details summary{cursor:pointer;padding:8px 0}
 <button type="button" id="sa" class="scanbig">📷 Escanear código de barras</button>
 <button type="button" id="sca" class="scanbig alt">🖼 Desde una captura de la galería</button>
 <p id="sinfo" class="stats" hidden></p>
-<form id="add"><div class="seg" id="ne"><button type="button" data-e="leido" class="on">Leído</button><button type="button" data-e="leyendo">Leyendo</button><button type="button" data-e="quiero">Quiero leer</button></div>
+<form id="add"><div class="seg" id="ne"><button type="button" data-e="leido" class="on">Leído</button><button type="button" data-e="leyendo">Leyendo</button><button type="button" data-e="quiero">Quiero leer</button><button type="button" data-e="sinleer">Sin leer</button></div>
 <div class="row"><input id="ni" placeholder="ISBN o título" autocomplete="off" style="flex:2"><button type="button" id="nb" style="flex:1;padding:12px">Buscar datos</button></div><input id="nt" placeholder="Título" required autocomplete="off"><input id="na" placeholder="Autor" required autocomplete="off">
 <select id="ns"><option value="A revisar" selected>Subgénero: a revisar</option><optgroup label="Ficción"><option>Novela</option><option>Policial y suspenso</option><option>Novela histórica</option><option>Cuentos</option><option>Guion y teatro</option></optgroup><optgroup label="No ficción"><option>Memorias y autobiografía</option><option>Biografía</option><option>Crónica y periodismo</option><option>Literatura de viajes</option><option>Historia</option><option>Política y actualidad</option><option>Ensayo</option><option>Deportes</option><option>Montañismo</option><option>Divulgación, negocios y autoayuda</option></optgroup></select>
 <input id="ntm" placeholder="Temática (ej.: memoria, dictadura, viajes)" autocomplete="off">
@@ -143,7 +143,7 @@ details summary{cursor:pointer;padding:8px 0}
 <div class="row"><button type="button" id="fsh" class="pri">📷 Escanear mis libros</button></div><p class="stats" id="fis"></p>
 <p class="stats" style="margin:14px 0 6px">Apariencia</p>
 <div class="seg" id="thm"><button type="button" data-t="">Automática</button><button type="button" data-t="light">Clara</button><button type="button" data-t="dark">Oscura</button></div>
-<p class="stats" style="margin:10px 0 4px">Versión de la app: <b>22</b> · <button type="button" id="upd">Forzar actualización</button></p>
+<p class="stats" style="margin:10px 0 4px">Versión de la app: <b>23</b> · <button type="button" id="upd">Forzar actualización</button></p>
 <div class="row" style="margin-top:8px"><button type="button" id="dc">Desconectar este dispositivo</button><button type="button" id="sx" class="pri">Cerrar</button></div></div>
 
 <div id="v0">
@@ -158,7 +158,7 @@ details summary{cursor:pointer;padding:8px 0}
 </div>
 
 <div id="v4" hidden>
-<div class="seg" id="lv" style="margin:12px 0 4px"><button type="button" data-l="leido" class="on">Leídos</button><button type="button" data-l="leyendo">Leyendo</button><button type="button" data-l="quiero">Quiero leer</button></div>
+<div class="seg" id="lv" style="margin:12px 0 4px"><button type="button" data-l="leido" class="on">Leídos</button><button type="button" data-l="leyendo">Leyendo</button><button type="button" data-l="quiero">Quiero leer</button><button type="button" data-l="sinleer">Sin leer</button></div>
 <div id="pl"></div>
 <div id="lt">
 <div class="bar">
@@ -283,12 +283,17 @@ function search(){const q=nrm($("q").value),r=$("res");$("qh").hidden=q.length>=
  // 1) por título, autor o ISBN: responde «¿ya lo leí?»; 2) por género, subgénero o temática: lista de libros.
  const porTit=v.filter(b=>esIsbn?String(b.i||"").toLowerCase().includes(dig):tk.every(t=>kt(b).includes(t)));
  const porOtro=esIsbn?[]:v.filter(b=>!porTit.includes(b)&&tk.every(t=>(kt(b)+" "+kx(b)).includes(t)));
- const h=porTit.filter(b=>est(b)==="leido"),p=porTit.filter(b=>est(b)!=="leido");
- let html=h.length?`<div class="verdict ok">✔ Sí, ya lo leíste (${h.length} coincidencia${h.length>1?"s":""})</div>`
-  :p.length?`<div class="verdict info">${est(p[0])==="leyendo"?"📖 Lo estás leyendo":"📚 Está en tu lista «Quiero leer»"}: ${esc(p[0].t)}</div>`
+ // Coincidencia exacta: el título (con o sin subtítulo), título + autor, autor + título, o el ISBN completo.
+ const ex=b=>esIsbn?dig.length>=10&&String(b.i||"").toLowerCase().replace(/[^0-9x]/g,"")===dig
+  :[nrm(b.t),nrm(String(b.t).split(/[:.(]/)[0]),nrm(b.t+" "+b.a),nrm(b.a+" "+b.t)].includes(q);
+ const exa=porTit.filter(ex),h=exa.filter(b=>est(b)==="leido"),p=exa.filter(b=>est(b)!=="leido");
+ const EV={leyendo:"📖 Lo estás leyendo",sinleer:"📚 Lo tenés en tu biblioteca, sin leer",quiero:"📚 Está en tu lista «Quiero leer»"};
+ let html=h.length?`<div class="verdict ok">✔ Sí, ya lo leíste${h.length>1?` (${h.length} ediciones)`:""}</div>`
+  :p.length?`<div class="verdict info">${EV[est(p[0])]||EV.quiero}: ${esc(p[0].t)}</div>`
+  :porTit.length?`<div class="verdict info">🔎 ${porTit.length} coincidencia${porTit.length>1?"s":""} en tus libros</div>`
   :porOtro.length?`<div class="verdict info">🔎 ${porOtro.length} libro${porOtro.length>1?"s":""} por género, subgénero o temática</div>`
   :`<div class="verdict no">✘ No figura en tu lista</div><button class="addq" id="addq">＋ Agregarlo</button>`;
- const ET={leido:"",leyendo:"Leyendo",quiero:"Quiero leer"},lista=porTit.concat(porOtro),max=60;
+ const ET={leido:"",leyendo:"Leyendo",quiero:"Quiero leer",sinleer:"Sin leer"},lista=porTit.concat(porOtro),max=60;
  html+='<div class="grid">';lista.slice(0,max).forEach(b=>html+=`<div class="hit${b.pend?" pend":""}" data-ed="${esc(clave(b))}" role="button" tabindex="0"><b>${esc(b.t)}</b><span>${esc(b.a)}${b.c?" · N° "+b.c:""}${b.d?" · leído el "+fmt(b.d):b.y?" · "+b.y:""}${sup(b.c)}${ET[est(b)]?`<i class="tag">${ET[est(b)]}</i>`:""}${b.bi?'<i class="tag">📚</i>':""}${porOtro.includes(b)?`<br>${esc([b.s!=="A revisar"?b.s:b.g,b.tm].filter(Boolean).join(" · "))}`:""}${b.pend?'<i class="chip">sin subir</i>':""}</span></div>`);
  if(lista.length>max)html+=`<p class="stats">y ${lista.length-max} más: afiná la búsqueda.</p>`;
  r.innerHTML=html+"</div>";const aq=$("addq");if(aq)aq.onclick=()=>openAdd($("q").value.trim())}
@@ -306,27 +311,34 @@ function lecturas(){const v=vista(),ly=v.filter(b=>est(b)==="leyendo"),qq=v.filt
  const K=b=>esc(clave(b)),chip=b=>b.pend?'<i class="chip">sin subir</i>':"";
  const fila=(b,acc,sub)=>`<div class="bk${b.pend?" pend":""}"><div data-ed="${K(b)}" role="button" tabindex="0"><b>${esc(b.t)}</b><span>${esc(b.a)}${sub||""}${chip(b)}</span></div>${acc||""}</div>`;
  const fin=b=>`<button type="button" data-fin="${K(b)}">🏁 Marcar terminado</button>`;
- const acQ=b=>`<div class="acc"><button type="button" data-buy="${K(b)}">🛒 Comprar</button><button type="button" data-emp="${K(b)}">📖 Empezar</button></div>`;
- const rLy=b=>fila(b,fin(b),b.di?" · empezado el "+fmt(b.di):""),rQ=b=>fila(b,acQ(b)),rLe=b=>fila(b,"",(b.c?" · N° "+b.c:"")+(b.d?" · "+fmt(b.d):b.y?" · "+b.y:""));
+ const acQ=b=>`<div class="acc"><button type="button" data-buy="${K(b)}">🛒 Comprar</button><button type="button" data-comp="${K(b)}">✓ Ya lo compré</button></div>`;
+ const acT=b=>`<button type="button" data-emp="${K(b)}">📖 Empezar</button>`;
+ const acS=b=>`<div class="acc"><button type="button" data-ql="${K(b)}">⭐ Quiero leer</button><button type="button" data-emp="${K(b)}">📖 Empezar</button></div>`;
+ const rLy=b=>fila(b,fin(b),b.di?" · empezado el "+fmt(b.di):""),rQ=b=>fila(b,acQ(b)),rT=b=>fila(b,acT(b)),rLe=b=>fila(b,"",(b.c?" · N° "+b.c:"")+(b.d?" · "+fmt(b.d):b.y?" · "+b.y:""));
  const porFecha=l=>l.slice().sort((x,z)=>(z.d||String(z.y||"")).localeCompare(x.d||String(x.y||""))||(z.c-x.c));
  const capBtn=`<button type="button" class="scanbig" data-cap="1" style="margin-top:10px">🖼 Agregar desde capturas de pantalla</button><p class="stats" style="margin:4px 2px 0">Elegí una o varias capturas de tu galería: leo el título y el autor, y los guardo acá.</p>`;
  const vacio=t=>`<div class="vacio" style="margin-top:10px">${t}<br>Tocá <b>+</b> para agregar uno.</div>`;
  // Home
  const y=new Date().getFullYear(),ea=porFecha(le.filter(b=>b.y===y)),ed=porFecha(le.filter(b=>b.y>=2019));
- const bib=v.filter(b=>b.bi).sort((x,z)=>nrm(x.t).localeCompare(nrm(z.t)));$("k5").textContent=bib.length;
- const ET={leido:"Leído",leyendo:"Leyendo",quiero:"Sin leer"},rBi=b=>fila(b,"",`<i class="tag">${ET[est(b)]}</i>`);
+ // «En biblioteca»: lo que tenés en casa y todavía no leíste. «Quiero leer»: corto plazo, dividido en lo que ya tenés y lo que hay que comprar.
+ const bib=v.filter(b=>b.bi&&est(b)!=="leido").sort((x,z)=>nrm(x.t).localeCompare(nrm(z.t)));$("k5").textContent=bib.length;
+ const sl=v.filter(b=>est(b)==="sinleer").sort((x,z)=>nrm(x.t).localeCompare(nrm(z.t)));
+ const ET={leyendo:"Leyendo",quiero:"Quiero leer",sinleer:"Sin leer"},rBi=b=>fila(b,est(b)==="leyendo"?fin(b):est(b)==="sinleer"?acS(b):acT(b),`<i class="tag">${ET[est(b)]}</i>`);
+ const qT=qq.filter(b=>b.bi),qC=qq.filter(b=>!b.bi);
+ const listaQ=()=>qq.length?(qT.length?`<h3 style="font-size:14px;margin:12px 0 2px">Ya los tengo (${qT.length})</h3>`+qT.map(rT).join(""):"")+(qC.length?`<h3 style="font-size:14px;margin:14px 0 2px">Para comprar (${qC.length})</h3>`+qC.map(rQ).join(""):""):vacio("Tu lista «Quiero leer» está vacía.");
  $("k1").textContent=ea.length;$("k1l").textContent="leídos en "+y;$("k2").textContent=ed.length;$("k3").textContent=ly.length;$("k4").textContent=qq.length;
  document.querySelectorAll("#kp .kpi").forEach(k=>k.classList.toggle("on",k.dataset.h===selHome));
  $("hl").innerHTML=selHome==="anio"?`<h3>✔ Leídos en ${y}</h3>`+(ea.length?ea.map(rLe).join(""):`<div class="vacio">Todavía no terminaste ningún libro este año.</div>`)
   :selHome==="desde"?`<h3>✔ Leídos desde 2019</h3>`+ed.map(rLe).join("")
-  :selHome==="bibl"?`<h3>📚 En mi biblioteca</h3><div class="row" style="margin:4px 0 8px"><button type="button" data-bscan="1" class="pri">📷 Escanear libros</button><button type="button" data-badd="1">＋ Agregar uno</button></div>`+(bib.length?bib.map(rBi).join(""):`<div class="vacio">Todavía no marcaste libros de tu biblioteca.<br>Escaneá el código de barras de cada uno: si ya está en tu lista lo marco, y si no, lo agrego.</div>`)
-  :selHome==="quiero"?`<h3>📚 Quiero leer</h3>`+(qq.length?qq.map(rQ).join(""):vacio("Tu lista «Quiero leer» está vacía."))+capBtn
+  :selHome==="bibl"?`<h3>📚 En mi biblioteca</h3><div class="row" style="margin:4px 0 8px"><button type="button" data-bscan="1" class="pri">📷 Escanear libros</button><button type="button" data-badd="1">＋ Agregar uno</button></div>`+(bib.length?bib.map(rBi).join(""):`<div class="vacio">No tenés libros sin leer marcados en tu biblioteca.<br>Escaneá el código de barras de cada uno: si ya está en tu lista lo marco, y si no, lo agrego como «Sin leer».</div>`)
+  :selHome==="quiero"?`<h3>📚 Quiero leer</h3>`+listaQ()+capBtn
   :`<h3>📖 Estoy leyendo</h3>`+(ly.length?ly.map(rLy).join(""):`<div class="vacio">No tenés ningún libro empezado.<br>Tocá <b>+</b> para agregar uno.</div>`);
  // Libros
- document.querySelectorAll("#lv button").forEach(b=>{const n={leido:le.length,leyendo:ly.length,quiero:qq.length}[b.dataset.l];b.textContent={leido:"Leídos",leyendo:"Leyendo",quiero:"Quiero leer"}[b.dataset.l]+" ("+n+")";b.classList.toggle("on",b.dataset.l===vistaLib)});
+ document.querySelectorAll("#lv button").forEach(b=>{const n={leido:le.length,leyendo:ly.length,quiero:qq.length,sinleer:sl.length}[b.dataset.l];b.textContent={leido:"Leídos",leyendo:"Leyendo",quiero:"Quiero leer",sinleer:"Sin leer"}[b.dataset.l]+" ("+n+")";b.classList.toggle("on",b.dataset.l===vistaLib)});
  $("lt").hidden=vistaLib!=="leido";el.className="pl";
  el.innerHTML=vistaLib==="leyendo"?(ly.length?ly.map(rLy).join(""):vacio("No estás leyendo ningún libro."))
-  :vistaLib==="quiero"?capBtn+(qq.length?qq.map(rQ).join(""):vacio("Tu lista «Quiero leer» está vacía.")):""}
+  :vistaLib==="quiero"?capBtn+listaQ()
+  :vistaLib==="sinleer"?(sl.length?sl.map(b=>fila(b,acS(b))).join(""):`<div class="vacio" style="margin-top:10px">No tenés libros «Sin leer».<br>Son los de tu biblioteca que no están en tu lista de corto plazo.</div>`):""}
 let selHome="leyendo",tabAct=0;
 document.querySelectorAll("#kp .kpi").forEach(k=>k.onclick=()=>{selHome=k.dataset.h;lecturas()});
 $("hl").onclick=$("pl").onclick=$("res").onclick=e=>{
@@ -335,9 +347,11 @@ $("hl").onclick=$("pl").onclick=$("res").onclick=e=>{
  if(t&&t.dataset.bscan){startScan("bibl");return}
  if(t&&t.dataset.badd){openAdd("");return}
  const ed=!t&&e.target.closest("[data-ed]");if(ed){const b=vista().find(x=>clave(x)===ed.dataset.ed);if(b)openEdit(b);return}
- if(!t)return;const k=t.dataset.fin||t.dataset.emp||t.dataset.buy;if(!k)return;const b=vista().find(x=>clave(x)===k);if(!b)return;
+ if(!t)return;const k=t.dataset.fin||t.dataset.emp||t.dataset.buy||t.dataset.comp||t.dataset.ql;if(!k)return;const b=vista().find(x=>clave(x)===k);if(!b)return;
  if(t.dataset.buy){comprar(b);return}
  const base={action:"update",c:b.c,t:b.t,a:b.a};
+ if(t.dataset.comp){encolar(Object.assign(base,{bi:1}));toast("📚 Pasó a «Ya los tengo»: "+b.t);return}
+ if(t.dataset.ql){encolar(Object.assign(base,{e:"quiero"}));toast("⭐ Agregado a «Quiero leer»: "+b.t);return}
  if(t.dataset.fin){encolar(Object.assign(base,{e:"leido",d:today()})).then(()=>{const n=vista().find(x=>x.t===b.t&&x.a===b.a&&est(x)==="leido");
   // Deshacer: vuelve a «Leyendo» con su fecha de inicio (el N° era el último, así que no deja huecos).
   const des={label:"Deshacer",fn:()=>{const x=vista().find(y=>y.t===b.t&&y.a===b.a);if(x)encolar(Object.assign({action:"update",c:x.c,t:x.t,a:x.a,e:"leyendo"},b.di?{di:b.di}:{})).then(()=>toast("Volvió a «Leyendo»"))}};
@@ -351,7 +365,7 @@ document.querySelectorAll("th[data-k]").forEach(th=>th.onclick=()=>{const k=th.d
 function sinBing(u){u=String(u||"").replace(/&amp;/g,"&");try{const x=new URL(u);if(/bing\.com$/.test(x.hostname)&&x.searchParams.get("u")){let v=x.searchParams.get("u").replace(/^a1/,"").replace(/-/g,"+").replace(/_/g,"/");while(v.length%4)v+="=";return atob(v)}}catch(e){}return u}
 const NOTIENDA=/wikipedia|goodreads|youtube|facebook|instagram|twitter|x\.com|tiktok|pinterest|pdf|epub|scribd|reddit|blogspot|wordpress|bing\.com|google\./i;
 async function comprar(b){cerrarPaneles();const p=$("bp"),q=(b.t+" "+(b.a||"")).trim(),enc=encodeURIComponent(q);
- const T=[["Mercado Libre","https://listado.mercadolibre.com.ar/"+nrm(q).replace(/ /g,"-")],["Buscalibre","https://www.buscalibre.com.ar/libros/search?q="+enc],["Google Shopping","https://www.google.com/search?tbm=shop&q="+enc]];
+ const T=[["Mercado Libre","https://listado.mercadolibre.com.ar/"+nrm(q).replace(/ /g,"-")],["Buscalibre","https://www.buscalibre.com.ar/libros/search?q="+enc],["Amazon","https://www.amazon.com/s?i=stripbooks&k="+enc],["Google Shopping","https://www.google.com/search?tbm=shop&q="+enc]];
  p.innerHTML=`<h2>🛒 Dónde comprar</h2><p style="margin:0 0 6px"><b>${esc(b.t)}</b>${b.a?" · "+esc(b.a):""}</p><div class="tiendas">${T.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join("")}</div><h3 style="font-size:15px;margin:14px 0 4px">Opciones encontradas</h3><div id="bpr"><p class="stats"><span class="spin"></span> Buscando dónde lo venden…</p></div><div class="row" style="margin-top:10px"><button type="button" id="bpx">Cerrar</button></div>`;
  p.hidden=false;window.scrollTo(0,0);$("bpx").onclick=()=>p.hidden=true;
  // Solo cuentan los resultados que nombran el libro; si la búsqueda vino con basura, se reintenta una vez.
@@ -367,7 +381,7 @@ async function comprar(b){cerrarPaneles();const p=$("bp"),q=(b.t+" "+(b.a||"")).
 
 /* ---------- agregar y quitar ---------- */
 // El «+» arranca en el estado de la sección donde estás (Libros › Leyendo, Home › Quiero leer, etc.).
-function estadoContexto(){if(tabAct===0&&selHome==="bibl")return"quiero";if(tabAct===4&&vistaLib!=="leido")return vistaLib;if(tabAct===0&&(selHome==="leyendo"||selHome==="quiero"))return selHome;return"leido"}
+function estadoContexto(){if(tabAct===0&&selHome==="bibl")return"sinleer";if(tabAct===4&&vistaLib!=="leido")return vistaLib;if(tabAct===0&&(selHome==="leyendo"||selHome==="quiero"))return selHome;return"leido"}
 let editando=null;
 function modoEditar(on){$("aph").textContent=on?"Editar libro":"Agregar un libro";$("sa").hidden=$("sca").hidden=on;$("edel").hidden=!on;$("ap").querySelector(".pri").textContent=on?"Guardar cambios":"Guardar"}
 function openAdd(t,sinFoco){editando=null;modoEditar(false);$("t3").classList.add("on");$("ndi").value="";ponerEstado(estadoContexto());cerrarPaneles();$("ap").hidden=false;
@@ -385,7 +399,7 @@ function closeAdd(){$("ap").hidden=true;$("add").reset();editando=null;modoEdita
 $("t3").onclick=()=>$("ap").hidden?openAdd(""):closeAdd();$("cx").onclick=closeAdd;
 let estadoNuevo="leido";
 function ponerEstado(e){estadoNuevo=e;document.querySelectorAll("#ne button").forEach(b=>b.classList.toggle("on",b.dataset.e===e));
- $("lnd").hidden=e!=="leido";$("lndi").hidden=e==="quiero";if(e==="leyendo"&&!$("ndi").value)$("ndi").value=today()}
+ $("lnd").hidden=e!=="leido";$("lndi").hidden=e==="quiero"||e==="sinleer";if(e==="sinleer")$("nbi").checked=true;if(e==="leyendo"&&!$("ndi").value)$("ndi").value=today()}
 document.querySelectorAll("#ne button").forEach(b=>b.onclick=()=>ponerEstado(b.dataset.e));
 $("ebor").onclick=()=>{const b=editando;closeAdd();if(b)quitar(b)};
 async function guardarEdicion(btn){const b=editando,es=estadoNuevo,sub=$("ns").value,u={action:"update",c:b.c,t:b.t,a:b.a},borrar=[];
@@ -395,17 +409,31 @@ async function guardarEdicion(btn){const b=editando,es=estadoNuevo,sub=$("ns").v
  if(i!==(b.i||"")){if(i)u.i=i;else borrar.push("i")}
  if(es!==est(b))u.e=es;
  if(es==="leido"&&(nd||today())!==(b.d||""))u.d=nd||today();
- if(es==="quiero"){if(b.di)borrar.push("di")}else if(ndi!==(b.di||"")){if(ndi)u.di=ndi;else borrar.push("di")}
+ if(es==="quiero"||es==="sinleer"){if(b.di)borrar.push("di")}else if(ndi!==(b.di||"")){if(ndi)u.di=ndi;else borrar.push("di")}
  const bi=$("nbi").checked?1:0,tm=$("ntm").value.trim();if(bi!==(b.bi?1:0))u.bi=bi;if(tm!==(b.tm||"")){if(tm)u.tm=tm;else borrar.push("tm")}
  if(borrar.length)u.borrar=borrar;
  if(Object.keys(u).length<=4){closeAdd();toast("Sin cambios");return}
  cargando(btn,"Guardando…");const n0=cola.length;closeAdd();await encolar(u);listo(btn);search();
  toast(cola.length>n0?"⏳ Cambios guardados en el teléfono · se suben cuando haya conexión":"✔ Cambios guardados: "+nt)}
+// Un libro que todavía no leíste y que es el mismo que se está cargando: mismo ISBN, o mismo título (sin subtítulo) y autor compatible (vale otra edición).
+// Solo cuenta si el estado nuevo avanza: Quiero leer / Sin leer → Leyendo → Leído.
+function pendienteDe(b){const R={sinleer:0,quiero:0,leyendo:1,leido:2},tit=x=>nrm(String(x).split(/[:.(]/)[0]),ape=x=>nrm(x).split(" ").pop();
+ return vista().find(x=>{const ex=est(x);if(ex==="leido"||R[b.e]<=R[ex])return false;
+  if(b.i&&x.i&&toIsbn(x.i)===b.i)return true;
+  return tit(x.t)===tit(b.t)&&(!b.a||!x.a||ape(x.a)===ape(b.a))})}
 $("add").onsubmit=async e=>{e.preventDefault();if(editando){guardarEdicion(e.submitter||e.target.querySelector(".pri"));return}
  const sub=$("ns").value,es=estadoNuevo,b={t:$("nt").value.trim(),a:$("na").value.trim(),g:GEN[sub]||"A revisar",s:sub,i:toIsbn($("ni").value)||"",e:es,
-  d:es==="leido"?($("nd").value||today()):"",di:es==="quiero"?"":$("ndi").value||(es==="leyendo"?today():""),bi:$("nbi").checked?1:0,tm:$("ntm").value.trim()};
+  d:es==="leido"?($("nd").value||today()):"",di:es==="quiero"||es==="sinleer"?"":$("ndi").value||(es==="leyendo"?today():""),bi:$("nbi").checked?1:0,tm:$("ntm").value.trim()};
  const btn=e.submitter||e.target.querySelector(".pri");cargando(btn,"Guardando…");
- const enBib=tabAct===0&&selHome==="bibl",n0=cola.length;closeAdd();if(enBib)tab(0);else if(es==="leido"){tab(1);$("q").value=b.t}else if(es==="leyendo")tab(0);else{vistaLib="quiero";tab(4)}
+ const enBib=tabAct===0&&selHome==="bibl",n0=cola.length;closeAdd();if(enBib)tab(0);else if(es==="leido"){tab(1);$("q").value=b.t}else if(es==="leyendo")tab(0);else{vistaLib=es==="sinleer"?"sinleer":"quiero";tab(4)}
+ // Si ya estaba en «Quiero leer», «Sin leer» o «Leyendo», se actualiza esa misma fila en vez de agregar otra.
+ const prev=pendienteDe(b);
+ if(prev){const u={action:"update",c:prev.c,t:prev.t,a:prev.a,e:es};
+  if(b.d)u.d=b.d;if(b.di&&!prev.di)u.di=b.di;if(b.i&&!prev.i)u.i=b.i;if(b.bi&&!prev.bi)u.bi=1;if(b.tm&&!prev.tm)u.tm=b.tm;
+  if(b.s&&b.s!=="A revisar"&&(prev.s||"A revisar")==="A revisar"){u.s=b.s;u.g=b.g}
+  await encolar(u);listo(btn);search();
+  const q2=es==="leido"?"Marcado como leído":es==="leyendo"?"Pasó a «Leyendo»":"Actualizado";
+  toast(cola.length>n0?`⏳ ${q2} en el teléfono · se sube a la planilla cuando haya conexión`:`✔ ${q2}: ${prev.t} (ya estaba en tu lista)`);return}
  await encolar({action:"add",book:b});listo(btn);search();
  const que=es==="leido"?"Agregado":es==="leyendo"?"Agregado a «Leyendo»":"Agregado a «Quiero leer»";
  toast(cola.length>n0?`⏳ ${que} en el teléfono · se sube a la planilla cuando haya conexión`:`✔ ${que}: ${b.t}`)};
@@ -540,7 +568,8 @@ async function getJSON(u,ms=8000){const ac=new AbortController(),t=setTimeout(()
 async function lookup(isbn){
  // Varias fuentes, porque muchas ediciones argentinas faltan en alguna (y Google a veces corta por cupo).
  for(const q of["isbn:"+isbn,isbn]){const g=await getJSON("https://www.googleapis.com/books/v1/volumes?q="+q);
-  const v=g&&g.items&&g.items[0]&&g.items[0].volumeInfo;
+  // Con el ISBN suelto, Google puede traer otro libro: se acepta solo si ese resultado tiene exactamente este ISBN.
+  const it=((g&&g.items)||[]).find(x=>q!==isbn||((x.volumeInfo||{}).industryIdentifiers||[]).some(y=>toIsbn(y.identifier)===isbn)),v=it&&it.volumeInfo;
   if(v&&v.title)return{t:v.title,a:(v.authors||[]).join(" & "),cats:v.categories||[],src:"Google Books"}}
  const o=await getJSON("https://openlibrary.org/api/books?format=json&jscmd=data&bibkeys=ISBN:"+isbn);
  const b=o&&o["ISBN:"+isbn];
@@ -551,8 +580,11 @@ async function lookup(isbn){
  // Último recurso: tu conexión de Google busca el ISBN en la web y se arman título y autor con los resultados.
  const w=await viaWeb(isbn);if(w)return w;
  miss=isbn;return null}
-async function viaWeb(isbn){if(!cfg)return null;
- try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);
+async function viaWeb(isbn,intento=0){if(!cfg)return null;
+ const w=await viaWeb1(isbn);if(w||intento)return w;
+ await new Promise(r=>setTimeout(r,1500));return viaWeb(isbn,1)}
+async function viaWeb1(isbn){
+ try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),25000);
   const r=await fetch(cfg.u,{method:"POST",signal:ac.signal,body:JSON.stringify({k:cfg.k,action:"buscar",isbn})}).then(x=>x.json());clearTimeout(tm);
   if(!r||!r.ok)return null;if(r.found&&r.found.t)return r.found;
   const c=parseWeb(r.web||[]);return c.length?Object.assign({},c[0],{alts:c}):null}catch(e){return null}}
@@ -663,7 +695,7 @@ async function bibScan(isbn){let b=vista().find(x=>x.i===isbn),m=null;
    b=vista().find(x=>(sameT(x.t,m.t)||sameT(main(x.t),main(m.t)))&&(!last||nrm(x.a).includes(last)))}}
  if(b){if(b.bi){bibDone(b,"ya estaba en tu biblioteca");return}
   const u={action:"update",c:b.c,t:b.t,a:b.a,bi:1};if(!b.i)u.i=isbn;await encolar(u);bibDone(b,"✔ marcado en tu biblioteca");return}
- openAdd("");ponerEstado("quiero");$("nbi").checked=true;$("ni").value=isbn;prefill(isbn,m)}
+ openAdd("");ponerEstado("sinleer");$("nbi").checked=true;$("ni").value=isbn;prefill(isbn,m)}
 function bibDone(b,txt){const p=$("mp");p.innerHTML=`<h2>📚 ${esc(b.t)}</h2><p class="stats" style="margin:4px 0 10px">${esc(b.a)} · ${txt}</p><div class="row"><button type="button" id="mpx">Listo</button><button type="button" id="mpn" class="pri">📷 Escanear el siguiente</button></div>`;
  p.hidden=false;window.scrollTo(0,0);$("mpx").onclick=()=>p.hidden=true;$("mpn").onclick=()=>startScan("bibl")}
 function matchBooks(m){const main=t=>String(t).split(/[.:(]/)[0];
@@ -721,15 +753,19 @@ $("nb").onclick=()=>{const v=$("ni").value.trim(),i=toIsbn(v);
  byTitle(q,$("na").value.trim())};
 async function byTitle(t,a){info("Buscando «"+t+"»…");
  const q="intitle:"+t+(a?" inauthor:"+a.split(" ").pop():"");
- let res=[];const g=await getJSON("https://www.googleapis.com/books/v1/volumes?maxResults=12&printType=books&q="+encodeURIComponent(q));
+ // En paralelo: Google Books desde el teléfono y, por tu conexión, la Agencia Argentina de ISBN y SBS (traen el ISBN de las ediciones argentinas).
+ const srv=cfg?(async()=>{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);try{return await fetch(cfg.u,{method:"POST",signal:ac.signal,body:JSON.stringify({k:cfg.k,action:"buscarTexto",q:(t+" "+a).trim(),t})}).then(x=>x.json())}catch(e){return null}finally{clearTimeout(tm)}})():Promise.resolve(null);
+ let res=[];const [g,sv]=await Promise.all([getJSON("https://www.googleapis.com/books/v1/volumes?maxResults=12&printType=books&q="+encodeURIComponent(q)),srv]);
+ const nt=nrm(t).split(" ").filter(w=>w.length>2),afin=b=>nt.filter(w=>nrm(b.t).includes(w)).length>=Math.min(2,nt.length);
+ for(const b of(sv&&sv.ok&&sv.books)||[])if(b.src!=="Google Books"&&afin(b))res.push({t:b.t,tm:b.t,a:b.a||"",y:b.y||"",p:b.p||"",i:toIsbn(b.i||""),cats:b.cats||[],src:b.src});
  for(const it of(g&&g.items)||[]){const v=it.volumeInfo||{};let i="";for(const x of v.industryIdentifiers||[]){const c=toIsbn(x.identifier);if(c&&(x.type==="ISBN_13"||!i))i=c}
   res.push({t:v.title+(v.subtitle?". "+v.subtitle:""),tm:v.title,a:(v.authors||[]).join(" & "),y:(v.publishedDate||"").slice(0,4),p:v.publisher||"",i,cats:v.categories||[],src:"Google Books"})}
- if(!res.length){const o=await getJSON("https://openlibrary.org/search.json?limit=10&fields=title,author_name,first_publish_year,isbn,subject&title="+encodeURIComponent(t)+(a?"&author="+encodeURIComponent(a):""));
+ if(!res.some(r=>r.i)){const o=await getJSON("https://openlibrary.org/search.json?limit=10&fields=title,author_name,first_publish_year,isbn,subject&title="+encodeURIComponent(t)+(a?"&author="+encodeURIComponent(a):""));
   for(const d of(o&&o.docs)||[])res.push({t:d.title,tm:d.title,a:(d.author_name||[]).join(" & "),y:d.first_publish_year||"",p:"",i:toIsbn(((d.isbn||[]).find(x=>toIsbn(x)))||""),cats:(d.subject||[]).slice(0,10),src:"Open Library"})}
  // sin repetir la misma obra/autor más de una vez
  res.sort((x,y)=>(y.i?1:0)-(x.i?1:0));
  const seen=new Set();res=res.filter(r=>{const k=nrm(r.tm)+"|"+nrm(r.a);if(seen.has(k))return false;seen.add(k);return true}).slice(0,6);
- if(!res.length){info("No encontré ese título en Google Books ni en Open Library. Completalo a mano.");return}
+ if(!res.length){info("No encontré ese título (busqué en Google Books, Open Library, la Agencia Argentina de ISBN y SBS). Completalo a mano.");return}
  const el=$("sinfo");el.hidden=false;
  el.innerHTML="<b>Elegí el libro:</b>"+res.map((r,n)=>`<button type="button" class="pick" data-n="${n}"><b>${esc(r.t)}</b><span>${esc(r.a||"Autor desconocido")}${r.y?" · "+esc(r.y):""}${r.p?" · "+esc(r.p):""}</span></button>`).join("")+`<button type="button" class="pick" data-n="-1"><span>Ninguno de estos: lo completo a mano</span></button>`;
  el.querySelectorAll(".pick").forEach(b=>b.onclick=()=>{const r=res[+b.dataset.n];if(!r){el.hidden=true;$("nt").focus();return}
@@ -768,7 +804,7 @@ async function candidatosTexto(q){const res=[];
  const ol=getJSON("https://openlibrary.org/search.json?limit=6&fields=title,author_name,isbn,subject&q="+encodeURIComponent(q));
  const [r,o]=await Promise.all([srv,ol]);
  if(r&&r.ok){(r.books||[]).forEach(b=>res.push(b));parseWeb(r.web||[]).forEach(c=>res.push(Object.assign({src:"la web"},c)))}
- else{const g=await getJSON("https://www.googleapis.com/books/v1/volumes?maxResults=8&printType=books&q="+encodeURIComponent(q));
+ if(!(r&&r.ok&&(r.books||[]).length)){const g=await getJSON("https://www.googleapis.com/books/v1/volumes?maxResults=8&printType=books&q="+encodeURIComponent(q));
   for(const it of(g&&g.items)||[]){const v=it.volumeInfo||{};let i="";for(const x of v.industryIdentifiers||[]){const c=toIsbn(x.identifier);if(c&&(x.type==="ISBN_13"||!i))i=c}
    if(v.title)res.push({t:v.title,a:(v.authors||[]).join(" & "),cats:v.categories||[],i,src:"Google Books"})}}
  for(const d of(o&&o.docs)||[])if(d.title)res.push({t:d.title,a:(d.author_name||[]).join(" & "),cats:(d.subject||[]).slice(0,10),i:toIsbn(((d.isbn||[]).find(x=>toIsbn(x)))||""),src:"Open Library"});
